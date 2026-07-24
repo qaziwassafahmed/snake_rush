@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Snake Rush</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top:#7fd4f5;
+    --sky-bottom:#c7edfb;
+    --grass-a:#6fc13f;
+    --grass-b:#5aa832;
+    --cream:#fbf1d6;
+    --cream-edge:#e8d3a0;
+    --ink:#2c3a17;
+    --btn-green:#57b62f;
+    --btn-green-d:#3f8f1e;
+    --btn-blue:#2f9ad0;
+    --btn-blue-d:#1f74a3;
+    --btn-orange:#f0a41c;
+    --btn-orange-d:#c47f0c;
+    --btn-purple:#9a5fdb;
+    --btn-purple-d:#6f3aad;
+    --btn-red:#e2493c;
+    --btn-red-d:#ad2f24;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;font-family:'Nunito',sans-serif;}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    background:#1a2b12;
+    overflow:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  #stage{
+    position:relative;
+    width:520px;
+    max-width:100vw;
+    aspect-ratio: 520/560;
+    border-radius:22px;
+    overflow:hidden;
+    box-shadow:0 20px 50px rgba(0,0,0,.55);
+    background:linear-gradient(180deg,var(--sky-top) 0%, var(--sky-bottom) 55%, var(--grass-a) 56%, var(--grass-b) 100%);
+  }
+  .cloud{
+    position:absolute;
+    font-size:38px;
+    filter:drop-shadow(0 3px 2px rgba(0,0,0,.1));
+    opacity:.95;
+    animation: drift 40s linear infinite;
+  }
+  @keyframes drift{
+    from{transform:translateX(0);}
+    to{transform:translateX(-30px);}
+  }
+  .deco{position:absolute; font-size:30px; filter:drop-shadow(0 3px 2px rgba(0,0,0,.15));}
+  .tree{font-size:64px;}
+  .mushroom{font-size:26px;}
+  .flower{font-size:20px;}
+
+  .screen{
+    position:absolute; inset:0;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:5;
+  }
+  .screen.active{display:flex;}
+
+  #screen-menu{ justify-content:flex-start; padding-top:30px;}
+  .snake-logo{
+    font-size:54px;
+    text-align:center;
+    filter:drop-shadow(0 4px 3px rgba(0,0,0,.25));
+    animation: bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%,100%{transform:translateY(0) rotate(-2deg);}
+    50%{transform:translateY(-6px) rotate(2deg);}
+  }
+  .title{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    text-align:center;
+    line-height:0.95;
+    margin:2px 0 22px;
+  }
+  .title .line1{
+    font-size:44px;
+    color:#eafd6f;
+    -webkit-text-stroke:3px #3f6b16;
+    paint-order:stroke fill;
+    text-shadow:0 4px 0 #3f6b16, 0 8px 10px rgba(0,0,0,.35);
+    display:block;
+  }
+  .title .line2{
+    font-size:44px;
+    color:#ffcf4d;
+    -webkit-text-stroke:3px #a15b06;
+    paint-order:stroke fill;
+    text-shadow:0 4px 0 #a15b06, 0 8px 10px rgba(0,0,0,.35);
+    display:block;
+  }
+  .menu-btns{
+    display:flex; flex-direction:column; gap:14px;
+    width:260px;
+  }
+  .gbtn{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:700;
+    font-size:19px;
+    color:#fff;
+    border:none;
+    padding:14px 10px;
+    border-radius:16px;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    text-shadow:0 2px 2px rgba(0,0,0,.25);
+    box-shadow: 0 5px 0 rgba(0,0,0,.28), 0 8px 14px rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.35);
+    transition: transform .08s ease;
+  }
+  .gbtn:active{ transform: translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.35);}
+  .gbtn.green{background:linear-gradient(180deg,var(--btn-green),var(--btn-green-d));}
+  .gbtn.blue{background:linear-gradient(180deg,var(--btn-blue),var(--btn-blue-d));}
+  .gbtn.orange{background:linear-gradient(180deg,var(--btn-orange),var(--btn-orange-d));}
+  .gbtn.purple{background:linear-gradient(180deg,var(--btn-purple),var(--btn-purple-d));}
+  .gbtn.red{background:linear-gradient(180deg,var(--btn-red),var(--btn-red-d));}
+
+  .menu-footer{
+    margin-top:auto;
+    margin-bottom:14px;
+    background:rgba(20,15,5,.55);
+    color:#ffe9a8;
+    font-family:'Baloo 2',sans-serif;
+    font-size:13px;
+    letter-spacing:1px;
+    padding:6px 18px;
+    border-radius:20px;
+  }
+
+  #screen-game{ padding:0; justify-content:flex-start;}
+  .hud{
+    position:absolute; top:12px; left:12px; right:12px;
+    display:flex; justify-content:space-between; align-items:center;
+    z-index:6;
+  }
+  .pill{
+    background:rgba(20,15,5,.72);
+    color:#fff;
+    font-family:'Baloo 2',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    padding:6px 14px 6px 6px;
+    border-radius:20px;
+    display:flex; align-items:center; gap:8px;
+    box-shadow:0 3px 8px rgba(0,0,0,.3);
+  }
+  .pill .icon-badge{
+    width:26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;
+    background:rgba(255,255,255,.15);
+  }
+  .hud-right{display:flex; align-items:center; gap:8px;}
+  .pause-btn{
+    width:40px;height:40px;border-radius:12px;
+    background:linear-gradient(180deg,var(--btn-orange),var(--btn-orange-d));
+    border:none; color:#fff; font-size:16px; cursor:pointer;
+    box-shadow:0 4px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.35);
+  }
+  .pause-btn:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.25);}
+
+  #gameCanvas{
+    display:block;
+    position:absolute;
+    left:50%; top:50%; transform:translate(-50%,-50%);
+    border-radius:14px;
+    box-shadow:0 0 0 6px rgba(255,255,255,.25), 0 10px 30px rgba(0,0,0,.3);
+  }
+
+  .overlay-dim{
+    position:absolute; inset:0; background:rgba(10,15,5,.45); z-index:7;
+    display:none; align-items:center; justify-content:center;
+  }
+  .overlay-dim.active{display:flex;}
+  .panel{
+    background:var(--cream);
+    border:6px solid var(--cream-edge);
+    border-radius:20px;
+    width:260px;
+    padding:20px 18px 22px;
+    text-align:center;
+    box-shadow:0 15px 30px rgba(0,0,0,.4);
+    position:relative;
+  }
+  .ribbon{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:20px;
+    color:#fff;
+    padding:9px 26px;
+    border-radius:10px;
+    display:inline-block;
+    margin:-40px 0 14px;
+    text-shadow:0 2px 2px rgba(0,0,0,.25);
+    box-shadow:0 4px 0 rgba(0,0,0,.2);
+  }
+  .ribbon.paused{background:linear-gradient(180deg,var(--btn-green),var(--btn-green-d));}
+  .ribbon.over{background:linear-gradient(180deg,var(--btn-red),var(--btn-red-d));}
+  .ribbon.howto{background:linear-gradient(180deg,var(--btn-blue),var(--btn-blue-d));}
+  .stat-label{
+    font-family:'Baloo 2',sans-serif; font-size:12px; letter-spacing:1px;
+    color:#8a6d34; margin-top:8px; text-transform:uppercase;
+  }
+  .stat-value{
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:30px; color:var(--ink);
+  }
+  .stat-value.high{color:#3f8f1e;}
+  .panel .menu-btns{width:100%; margin-top:16px;}
+
+  .howto-row{
+    display:flex; align-items:center; gap:12px; text-align:left;
+    margin:10px 0; font-weight:800; color:var(--ink); font-size:13px;
+  }
+  .howto-row .emoji-box{
+    width:52px;height:44px; border-radius:10px;
+    background:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:11px; letter-spacing:0.5px; color:#8a6d34; font-family:'Baloo 2',sans-serif;
+    box-shadow:0 2px 4px rgba(0,0,0,.15); flex-shrink:0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <div class="cloud" style="top:8%; left:6%; color:#fff;">&#9729;</div>
+  <div class="cloud" style="top:14%; left:70%; animation-delay:-10s; color:#fff;">&#9729;</div>
+
+  <!-- MAIN MENU -->
+  <div class="screen active" id="screen-menu">
+    <div class="snake-logo" style="font-family:'Baloo 2',sans-serif; color:#e8291c; -webkit-text-stroke:2px #7d0d08;">SR</div>
+    <div class="title">
+      <span class="line1">SNAKE</span>
+      <span class="line2">RUSH</span>
+    </div>
+    <div class="menu-btns">
+      <button class="gbtn green" onclick="goToGame()">PLAY</button>
+      <button class="gbtn blue" onclick="showToast('Settings coming soon!')">SETTINGS</button>
+      <button class="gbtn orange" onclick="showScreen('screen-howto')">HIGH SCORES / HOW TO PLAY</button>
+      <button class="gbtn purple" onclick="showToast('Thanks for playing!')">EXIT</button>
+    </div>
+    <div class="menu-footer">MAIN MENU</div>
+  </div>
+
+  <!-- HOW TO PLAY -->
+  <div class="screen" id="screen-howto">
+    <div class="panel" style="width:280px;">
+      <div class="ribbon howto">HOW TO PLAY</div>
+      <div class="howto-row">
+        <div class="emoji-box">KEYS</div>
+        <div>Use Arrow Keys or WASD to move</div>
+      </div>
+      <div class="howto-row">
+        <div class="emoji-box">APPLE</div>
+        <div>Eat apples to grow and score</div>
+      </div>
+      <div class="howto-row">
+        <div class="emoji-box">WARN</div>
+        <div>Don't hit the walls or yourself!</div>
+      </div>
+      <div class="stat-label" style="margin-top:14px;">High Score</div>
+      <div class="stat-value high" id="howto-highscore">0</div>
+      <div class="menu-btns">
+        <button class="gbtn green" onclick="goToGame()">PLAY</button>
+        <button class="gbtn blue" onclick="showScreen('screen-menu')">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="screen-game">
+    <div class="hud">
+      <div class="pill"><span class="icon-badge">SCR</span> Score: <span id="score">0</span></div>
+      <div class="hud-right">
+        <div class="pill"><span class="icon-badge">BST</span> Best: <span id="hud-highscore">0</span></div>
+        <button class="pause-btn" onclick="pauseGame()">II</button>
+      </div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay-dim" id="overlay-pause">
+    <div class="panel">
+      <div class="ribbon paused">PAUSED</div>
+      <div class="menu-btns">
+        <button class="gbtn green" onclick="resumeGame()">RESUME</button>
+        <button class="gbtn blue" onclick="backToMenu()">MAIN MENU</button>
+        <button class="gbtn red" onclick="backToMenu()">EXIT GAME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div class="overlay-dim" id="overlay-gameover">
+    <div class="panel">
+      <div class="ribbon over">GAME OVER</div>
+      <div class="stat-label">Score</div>
+      <div class="stat-value" id="final-score">0</div>
+      <div class="stat-label">High Score</div>
+      <div class="stat-value high" id="final-highscore">0</div>
+      <div class="menu-btns">
+        <button class="gbtn green" onclick="restartGame()">PLAY AGAIN</button>
+        <button class="gbtn blue" onclick="backToMenu()">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="position:absolute; bottom:70px; left:50%; transform:translateX(-50%); background:rgba(20,15,5,.85); color:#fff; padding:8px 16px; border-radius:14px; font-weight:800; font-family:'Baloo 2'; font-size:13px; opacity:0; transition:opacity .3s; z-index:20;"></div>
+</div>
+
+<script>
+/* ---------------- persistence ---------------- */
+let highScore = 0;
+async function loadHighScore(){
+  try{
+    const res = await window.storage.get('snake-rush-highscore');
+    if(res && res.value){ highScore = parseInt(res.value) || 0; }
+  }catch(e){}
+  updateHighScoreDisplays();
+}
+async function saveHighScore(){
+  try{ await window.storage.set('snake-rush-highscore', String(highScore)); }catch(e){}
+}
+function updateHighScoreDisplays(){
+  document.getElementById('hud-highscore').textContent = highScore;
+  document.getElementById('howto-highscore').textContent = highScore;
+  document.getElementById('final-highscore').textContent = highScore;
+}
+loadHighScore();
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = 1;
+  setTimeout(()=>t.style.opacity=0, 1400);
+}
+
+/* ---------------- game setup (premium renderer) ---------------- */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const CELL = 22;
+const COLS = 20;
+const ROWS = 20;
+const DISPLAY_SIZE = 440;
+let DPR = Math.min(window.devicePixelRatio || 1, 3);
+
+function fitCanvas(){
+  canvas.width = DISPLAY_SIZE * DPR;
+  canvas.height = DISPLAY_SIZE * DPR;
+  canvas.style.width = DISPLAY_SIZE + 'px';
+  canvas.style.height = DISPLAY_SIZE + 'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+fitCanvas();
+
+let snake, dir, nextDir, apple, score, stepMs, running;
+let particles = [];
+let squash = 0;
+let lastFrameTime = 0;
+let rafHandle;
+let prevSnake = null;
+
+function resetState(){
+  snake = [
+    {x:8,y:10},{x:7,y:10},{x:6,y:10},{x:5,y:10}
+  ];
+  dir = {x:1,y:0};
+  nextDir = {x:1,y:0};
+  score = 0;
+  stepMs = 140;
+  particles = [];
+  placeApple();
+  document.getElementById('score').textContent = score;
+}
+
+function placeApple(){
+  let pos;
+  do{
+    pos = {x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*ROWS)};
+  }while(snake.some(s=>s.x===pos.x && s.y===pos.y));
+  apple = pos;
+  squash = 1;
+}
+
+function setDir(x,y){
+  if(dir.x === -x && dir.y === -y) return;
+  nextDir = {x,y};
+}
+
+document.addEventListener('keydown', (e)=>{
+  const map = {
+    ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0],
+    w:[0,-1], s:[0,1], a:[-1,0], d:[1,0], W:[0,-1], S:[0,1], A:[-1,0], D:[1,0]
+  };
+  if(map[e.key]){
+    e.preventDefault();
+    setDir(map[e.key][0], map[e.key][1]);
+  }else if(e.key === ' '){
+    if(document.getElementById('screen-game').classList.contains('active')){
+      if(running) pauseGame(); else resumeGame();
+    }
+  }
+});
+
+let touchStart = null;
+canvas.addEventListener('touchstart', e=>{
+  touchStart = {x:e.touches[0].clientX, y:e.touches[0].clientY};
+}, {passive:true});
+canvas.addEventListener('touchend', e=>{
+  if(!touchStart) return;
+  const dx = e.changedTouches[0].clientX - touchStart.x;
+  const dy = e.changedTouches[0].clientY - touchStart.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy)) > 20){
+    if(Math.abs(dx) > Math.abs(dy)){ setDir(dx>0?1:-1, 0); }
+    else{ setDir(0, dy>0?1:-1); }
+  }
+  touchStart = null;
+}, {passive:true});
+
+function logicStep(){
+  prevSnake = snake.map(s=>({x:s.x,y:s.y}));
+  dir = nextDir;
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  if(head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS){
+    return gameOver();
+  }
+  if(snake.some(s => s.x === head.x && s.y === head.y)){
+    return gameOver();
+  }
+
+  snake.unshift(head);
+
+  if(head.x === apple.x && head.y === apple.y){
+    score += 5;
+    document.getElementById('score').textContent = score;
+    spawnParticles(apple.x, apple.y);
+    placeApple();
+    if(stepMs > 68) stepMs -= 3;
+  }else{
+    snake.pop();
+  }
+}
+
+function spawnParticles(gx, gy){
+  const cx = gx*CELL + CELL/2, cy = gy*CELL + CELL/2;
+  for(let i=0;i<10;i++){
+    const ang = (Math.PI*2*i)/10;
+    particles.push({
+      x: cx, y: cy,
+      vx: Math.cos(ang)*1.8, vy: Math.sin(ang)*1.8,
+      life: 1
+    });
+  }
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function lerp(a,b,t){ return a + (b-a)*t; }
+
+function drawGrass(){
+  const grad = ctx.createLinearGradient(0,0,0,DISPLAY_SIZE);
+  grad.addColorStop(0,'#82d24f');
+  grad.addColorStop(1,'#5da531');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,DISPLAY_SIZE,DISPLAY_SIZE);
+
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      if((x+y)%2===0){
+        ctx.fillStyle = 'rgba(255,255,255,0.045)';
+        ctx.fillRect(x*CELL, y*CELL, CELL, CELL);
+      }
+    }
+  }
+  const vg = ctx.createRadialGradient(DISPLAY_SIZE/2,DISPLAY_SIZE/2,DISPLAY_SIZE*0.25,DISPLAY_SIZE/2,DISPLAY_SIZE/2,DISPLAY_SIZE*0.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(1,'rgba(0,0,0,0.16)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0,0,DISPLAY_SIZE,DISPLAY_SIZE);
+}
+
+function drawApple(){
+  const bob = Math.sin(performance.now()/260) * 2;
+  const sq = 1 - Math.min(squash,1)*0.35;
+  const ax = apple.x*CELL + CELL/2;
+  const ay = apple.y*CELL + CELL/2 + bob;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(apple.x*CELL+CELL/2, apple.y*CELL+CELL/2+CELL/2.4, CELL/2.6, CELL/6, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.scale(1, sq);
+
+  const r = CELL/2.15;
+  const grad = ctx.createRadialGradient(-r*0.35,-r*0.45,r*0.15, 0,0, r*1.15);
+  grad.addColorStop(0, '#ff8f78');
+  grad.addColorStop(0.35, '#f2483a');
+  grad.addColorStop(0.75, '#c81f16');
+  grad.addColorStop(1, '#8f0f0a');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0,0,r,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(-r*0.35,-r*0.4, r*0.28, r*0.16, -0.6, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#5a3a1e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0,-r*0.95);
+  ctx.quadraticCurveTo(2,-r*1.3,4,-r*1.5);
+  ctx.stroke();
+
+  const leafGrad = ctx.createLinearGradient(3,-r*1.4,10,-r*1.1);
+  leafGrad.addColorStop(0,'#6fce46');
+  leafGrad.addColorStop(1,'#3a8f27');
+  ctx.fillStyle = leafGrad;
+  ctx.beginPath();
+  ctx.ellipse(7,-r*1.25,5,2.6,-0.5,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+
+  if(squash>0) squash -= 0.06;
+}
+
+function drawSnake(t){
+  const segs = snake.map((s,i)=>{
+    const p = prevSnake && prevSnake[i] ? prevSnake[i] : s;
+    return { x: lerp(p.x, s.x, t), y: lerp(p.y, s.y, t) };
+  });
+
+  ctx.save();
+  ctx.filter = 'blur(1px)';
+  for(let i=segs.length-1;i>=0;i--){
+    const seg = segs[i];
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    roundRect(seg.x*CELL+2, seg.y*CELL+4, CELL-4, CELL-4, 8);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  for(let i=segs.length-1;i>=0;i--){
+    const seg = segs[i];
+    const px = seg.x*CELL, py = seg.y*CELL;
+    const isHead = i===0;
+    const w = isHead ? CELL-2 : CELL-3;
+    const grad = ctx.createLinearGradient(px,py,px,py+CELL);
+    if(isHead){
+      grad.addColorStop(0,'#ff5a4a');
+      grad.addColorStop(0.5,'#e8291c');
+      grad.addColorStop(1,'#a5140c');
+    }else{
+      const shade = i%2===0 ? 0 : 1;
+      grad.addColorStop(0, shade? '#f2483a':'#e0362a');
+      grad.addColorStop(0.55, shade? '#c81f16':'#b8180f');
+      grad.addColorStop(1, '#7d0d08');
+    }
+    ctx.fillStyle = grad;
+    roundRect(px+1, py+1, w, w, isHead?9:7);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+ctx.fillStyle = 'rgba(255,255,255,0.22)';
+if(isHead){
+    roundRect(px+3, py+3, w-6, w*0.4, 6);
+    ctx.fill();
+
+    // Premium Eyes
+// Premium Eyes
+const ex = dir.x, ey = dir.y;
+const cx = px + CELL/2;
+const cy = py + CELL/2;
+
+// Eye positions
+const eyeOffset = 6;
+
+[
+    {x: cx - ey*eyeOffset + ex*3, y: cy + ex*eyeOffset + ey*3},
+    {x: cx + ey*eyeOffset + ex*3, y: cy - ex*eyeOffset + ey*3}
+].forEach(e=>{
+
+    // White eye
+    ctx.fillStyle="#ffffff";
+    ctx.beginPath();
+    ctx.arc(e.x,e.y,4.8,0,Math.PI*2);
+    ctx.fill();
+
+    // Black pupil
+    ctx.fillStyle="#111";
+    ctx.beginPath();
+    ctx.arc(
+        e.x + ex*1.8,
+        e.y + ey*1.8,
+        2.5,
+        0,
+        Math.PI*2
+    );
+    ctx.fill();
+
+    // Shine
+    ctx.fillStyle="white";
+    ctx.beginPath();
+    ctx.arc(
+        e.x + ex*1.2 -1,
+        e.y + ey*1.2 -1,
+        0.8,
+        0,
+        Math.PI*2
+    );
+    ctx.fill();
+});
+// Animated Forked Tongue
+const tongue = Math.sin(performance.now()/120)*2;
+
+ctx.strokeStyle="#7a0000";
+ctx.lineWidth=2;
+
+const tx = cx + ex*(CELL/2);
+const ty = cy + ey*(CELL/2);
+
+ctx.beginPath();
+ctx.moveTo(tx,ty);
+ctx.lineTo(
+    tx + ex*10,
+    ty + ey*10
+);
+ctx.stroke();
+
+// Left fork
+ctx.beginPath();
+ctx.moveTo(
+    tx + ex*10,
+    ty + ey*10
+);
+ctx.lineTo(
+    tx + ex*14 - ey*3,
+    ty + ey*14 + ex*3 + tongue
+);
+ctx.stroke();
+
+// Right fork
+ctx.beginPath();
+ctx.moveTo(
+    tx + ex*10,
+    ty + ey*10
+);
+ctx.lineTo(
+    tx + ex*14 + ey*3,
+    ty + ey*14 - ex*3 - tongue
+);
+ctx.stroke();
+    }
+  }
+}
+
+function drawParticles(){
+  particles.forEach(p=>{
+    ctx.globalAlpha = Math.max(p.life,0);
+    ctx.fillStyle = '#ffd35a';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.4, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  particles.forEach(p=>{
+    p.x += p.vx; p.y += p.vy; p.life -= 0.03;
+  });
+  particles = particles.filter(p=>p.life>0);
+}
+
+function render(t){
+  drawGrass();
+  drawApple();
+  drawSnake(t);
+  drawParticles();
+}
+
+function gameLoopFrame(now){
+  if(!running){ return; }
+  if(!lastFrameTime) lastFrameTime = now;
+  const elapsed = now - lastFrameTime;
+  let t = Math.min(elapsed / stepMs, 1);
+  if(elapsed >= stepMs){
+    logicStep();
+    lastFrameTime = now;
+    t = 0;
+  }
+  render(t);
+  rafHandle = requestAnimationFrame(gameLoopFrame);
+}
+
+function goToGame(){
+  showScreen('screen-game');
+  resetState();
+  prevSnake = snake.map(s=>({x:s.x,y:s.y}));
+  running = true;
+  lastFrameTime = 0;
+  cancelAnimationFrame(rafHandle);
+  rafHandle = requestAnimationFrame(gameLoopFrame);
+}
+
+function pauseGame(){
+  if(!running) return;
+  running = false;
+  cancelAnimationFrame(rafHandle);
+  document.getElementById('overlay-pause').classList.add('active');
+}
+function resumeGame(){
+  document.getElementById('overlay-pause').classList.remove('active');
+  running = true;
+  lastFrameTime = 0;
+  cancelAnimationFrame(rafHandle);
+  rafHandle = requestAnimationFrame(gameLoopFrame);
+}
+function backToMenu(){
+  running = false;
+  cancelAnimationFrame(rafHandle);
+  document.getElementById('overlay-pause').classList.remove('active');
+  document.getElementById('overlay-gameover').classList.remove('active');
+  showScreen('screen-menu');
+}
+function restartGame(){
+  document.getElementById('overlay-gameover').classList.remove('active');
+  goToGame();
+}
+function gameOver(){
+  running = false;
+  cancelAnimationFrame(rafHandle);
+  if(score > highScore){
+    highScore = score;
+    saveHighScore();
+    updateHighScoreDisplays();
+  }
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-highscore').textContent = highScore;
+  document.getElementById('overlay-gameover').classList.add('active');
+}
+</script>
+</body>
+</html>
